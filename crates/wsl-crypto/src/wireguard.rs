@@ -1,5 +1,5 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
-use rand::rngs::OsRng;
+use rand::{rngs::OsRng, RngCore};
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroizing;
 
@@ -10,7 +10,9 @@ pub struct WireGuardKeypair {
 }
 
 pub fn generate_wireguard_keypair() -> WireGuardKeypair {
-    let secret = StaticSecret::random_from_rng(OsRng);
+    let mut seed = Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(seed.as_mut());
+    let secret = StaticSecret::from(*seed);
     let public = PublicKey::from(&secret);
     let private_bytes = secret.to_bytes();
     WireGuardKeypair {

@@ -47,10 +47,10 @@ tower-http = { version = "0.6", features = ["trace", "cors", "request-id"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 url = { version = "2", features = ["serde"] }
-utoipa = { version = "5", features = ["chrono", "uuid"] }
-utoipa-swagger-ui = { version = "9", features = ["axum"] }
+utoipa = { version = "6", features = ["chrono", "uuid"] }
+utoipa-swagger-ui = { version = "10", features = ["axum"] }
 uuid = { version = "1", features = ["serde", "v4", "v7"] }
-x25519-dalek = { version = "2", features = ["static_secrets"] }
+x25519-dalek = { version = "3", features = ["static_secrets"] }
 zeroize = { version = "1", features = ["derive"] }
 
 # Internal crates carry an explicit version alongside the path so they are not
