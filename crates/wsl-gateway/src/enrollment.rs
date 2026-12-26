@@ -15,6 +15,10 @@ use uuid::Uuid;
 pub struct Enrollment {
     pub gateway_id: Uuid,
     pub auth_token: String,
+    /// The WireGuard key the control plane was given, and tells clients to use.
+    /// Missing in files from before it was recorded.
+    #[serde(default)]
+    pub public_key: Option<String>,
 }
 
 pub fn path(state_dir: &str) -> PathBuf {
@@ -45,6 +49,11 @@ pub fn store(state_dir: &str, enrollment: &Enrollment) -> Result<()> {
     let p = path(state_dir);
     let body = serde_json::to_string_pretty(enrollment)?;
 
+    write_private(&p, body.as_bytes())
+}
+
+/// Write a file only its owner can read.
+pub fn write_private(p: &Path, body: &[u8]) -> Result<()> {
     // Create with restrictive permissions before any bytes are written, rather
     // than writing first and tightening after: the widened window in between is
     // exactly when another local process could read the credential.
@@ -57,13 +66,13 @@ pub fn store(state_dir: &str, enrollment: &Enrollment) -> Result<()> {
             .create(true)
             .truncate(true)
             .mode(0o600)
-            .open(&p)
+            .open(p)
             .with_context(|| format!("open {}", p.display()))?;
-        f.write_all(body.as_bytes())?;
+        f.write_all(body)?;
         f.sync_all()?;
     }
     #[cfg(not(unix))]
-    std::fs::write(&p, body.as_bytes()).with_context(|| format!("write {}", p.display()))?;
+    std::fs::write(p, body).with_context(|| format!("write {}", p.display()))?;
 
     Ok(())
 }
@@ -95,11 +104,23 @@ mod tests {
         let e = Enrollment {
             gateway_id: Uuid::new_v4(),
             auth_token: "token-value".into(),
+            public_key: Some("key".into()),
         };
         store(&dir, &e).unwrap();
         let back = load(&dir).expect("stored enrollment should load");
         assert_eq!(back.gateway_id, e.gateway_id);
         assert_eq!(back.auth_token, e.auth_token);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_from_before_the_key_was_recorded_still_loads() {
+        let dir = temp_dir("old");
+        std::fs::create_dir_all(&dir).unwrap();
+        let id = Uuid::new_v4();
+        let old = format!(r#"{{"gateway_id":"{id}","auth_token":"t"}}"#);
+        std::fs::write(path(&dir), old).unwrap();
+        assert_eq!(load(&dir).unwrap().public_key, None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -127,6 +148,7 @@ mod tests {
             &Enrollment {
                 gateway_id: Uuid::new_v4(),
                 auth_token: "secret".into(),
+                public_key: None,
             },
         )
         .unwrap();
@@ -143,6 +165,7 @@ mod tests {
             &Enrollment {
                 gateway_id: Uuid::new_v4(),
                 auth_token: "secret".into(),
+                public_key: None,
             },
         )
         .unwrap();
