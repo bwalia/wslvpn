@@ -1,8 +1,5 @@
-> [!WARNING]
-> **This repository is no longer maintained.** WSL Zero Trust VPN has been rebranded as **VPN10x** and is now developed in the TenthMatrix monorepo: [`bwalia/tenthmatrix/products/vpn10x`](https://github.com/bwalia/tenthmatrix/tree/main/products/vpn10x).
->
-> TenthMatrix: [www.tenthmatrix.com/en/products/](https://www.tenthmatrix.com/en/products/)
-> Please open new issues and pull requests in the monorepo.
+> [!NOTE]
+> This is the open-source edition, maintained here: please open issues and pull requests in this repository. **VPN10x**, the enterprise edition, is a [separate product](https://www.tenthmatrix.com/en/products/) with its own releases.
 
 # WSL Zero Trust VPN
 
@@ -84,4 +81,4 @@ database, so `make test` brings a throwaway PostgreSQL up first.
 
 ## License
 
-Apache-2.0
+[Apache-2.0](LICENSE)
