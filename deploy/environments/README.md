@@ -23,7 +23,7 @@ time; every one is listed below.
 
 ## 0. Prerequisites
 
-- **Release `v0.1.0`** — publishes `ghcr.io/bwalia/wsl-control`,
+- **Release `v0.1.2`** — publishes `ghcr.io/bwalia/wsl-control`,
   `ghcr.io/bwalia/wsl-gateway` and the chart `oci://ghcr.io/bwalia/charts/wslvpn`.
   If the GHCR packages are private, make them public or add an image pull
   secret to the `wslvpn` namespace and to Docker on wslproxy-pop1.
@@ -117,7 +117,7 @@ kubectl -n wslvpn rollout status statefulset/wslvpn-postgres
 HOST=vpn.example.com  # yours
 sed "s/__HOST__/$HOST/g; s/__GOOGLE_CLIENT_ID__/<client-id>/; s/__ADMIN_EMAIL__/<you@example.com>/" \
   k3s1/values.yaml > /tmp/wslvpn-values.yaml
-helm upgrade --install wslvpn oci://ghcr.io/bwalia/charts/wslvpn --version 0.1.0 \
+helm upgrade --install wslvpn oci://ghcr.io/bwalia/charts/wslvpn --version 0.1.2 \
   -n wslvpn -f /tmp/wslvpn-values.yaml
 kubectl -n wslvpn rollout status deploy/wslvpn
 curl -fsS https://$HOST/readyz

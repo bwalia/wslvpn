@@ -12,7 +12,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.2"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["WSL Zero Trust VPN Contributors"]
@@ -56,7 +56,7 @@ zeroize = { version = "1", features = ["derive"] }
 # Internal crates carry an explicit version alongside the path so they are not
 # wildcard requirements: `bans.wildcards = "deny"` exists to stop a `*` from a
 # registry resolving to anything, and an unversioned path dep trips it.
-wsl-types = { path = "crates/wsl-types", version = "0.1.0" }
-wsl-crypto = { path = "crates/wsl-crypto", version = "0.1.0" }
-wsl-policy = { path = "crates/wsl-policy", version = "0.1.0" }
-wsl-dns = { path = "crates/wsl-dns", version = "0.1.0" }
+wsl-types = { path = "crates/wsl-types", version = "0.1.2" }
+wsl-crypto = { path = "crates/wsl-crypto", version = "0.1.2" }
+wsl-policy = { path = "crates/wsl-policy", version = "0.1.2" }
+wsl-dns = { path = "crates/wsl-dns", version = "0.1.2" }

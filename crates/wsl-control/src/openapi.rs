@@ -5,7 +5,7 @@ use wsl_types::*;
 #[openapi(
     info(
         title = "WSL Zero Trust VPN API",
-        version = "0.1.0",
+        version = "0.1.2",
         description = "Control plane REST API"
     ),
     paths(),

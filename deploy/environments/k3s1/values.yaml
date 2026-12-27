@@ -1,7 +1,7 @@
 # Helm values for the control plane on k3s1.
 #
 #   helm upgrade --install wslvpn oci://ghcr.io/bwalia/charts/wslvpn \
-#     --version 0.1.0 -n wslvpn -f deploy/environments/k3s1/values.yaml \
+#     --version 0.1.2 -n wslvpn -f deploy/environments/k3s1/values.yaml \
 #     --set config.publicUrl=https://$HOST --set ingress.host=$HOST
 #   (after filling the __PLACEHOLDERS__; see ../README.md)
 #
@@ -12,7 +12,7 @@ replicaCount: 2
 
 image:
   repository: ghcr.io/bwalia/wsl-control
-  tag: "0.1.0"
+  tag: "0.1.2"
 
 ingress:
   enabled: true

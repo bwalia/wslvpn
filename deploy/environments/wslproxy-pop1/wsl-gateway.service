@@ -1,6 +1,6 @@
 # /etc/systemd/system/wsl-gateway.service on wslproxy-pop1.
 #
-# Runs the signed v0.1.0 gateway image with host networking so it can see and
+# Runs the signed v0.1.2 gateway image with host networking so it can see and
 # manage the hub's WireGuard interface. NET_ADMIN only — not privileged.
 [Unit]
 Description=WSL Zero Trust gateway
@@ -15,7 +15,7 @@ ExecStart=/usr/bin/docker run --rm --name wsl-gateway \
   --env RUST_LOG=info \
   -v /etc/wsl/gateway.yaml:/etc/wsl/gateway.yaml:ro \
   -v /var/lib/wsl-gateway:/var/lib/wsl-gateway \
-  ghcr.io/bwalia/wsl-gateway:0.1.0 --config /etc/wsl/gateway.yaml
+  ghcr.io/bwalia/wsl-gateway:0.1.2 --config /etc/wsl/gateway.yaml
 ExecStop=/usr/bin/docker stop wsl-gateway
 Restart=always
 RestartSec=5
