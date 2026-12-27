@@ -462,16 +462,17 @@ mod tests {
 
     impl TestKey {
         fn generate(kid: &str) -> Self {
-            use p256::elliptic_curve::sec1::ToEncodedPoint;
+            use p256::elliptic_curve::sec1::ToSec1Point;
             use p256::pkcs8::EncodePrivateKey;
 
-            let secret = p256::SecretKey::random(&mut rand::rngs::OsRng);
+            let secret =
+                p256::SecretKey::from_slice(&rand::random::<[u8; 32]>()).expect("valid key");
             let der = secret.to_pkcs8_der().expect("encode test key");
             let signing = jsonwebtoken::EncodingKey::from_ec_der(der.as_bytes());
 
             // The JWK carries the public point as its two coordinates, which is
             // what a provider publishes and what `DecodingKey::from_jwk` reads.
-            let point = secret.public_key().to_encoded_point(false);
+            let point = secret.public_key().to_sec1_point(false);
             let b64 = |b: &[u8]| URL_SAFE_NO_PAD_ENCODE_BYTES(b);
             let jwk = serde_json::json!({
                 "kty": "EC",

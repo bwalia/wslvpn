@@ -21,19 +21,27 @@ ignore = [
     # Last checked: 2026-09-01.
     "RUSTSEC-2023-0071",
 
-    # RUSTSEC-2026-0367/0368/0369 - `zip` extraction follows symlinks and keeps
-    # SUID bits. zip 3 is only a build-dependency of utoipa-swagger-ui, used to
-    # unpack the pinned Swagger UI bundle when wsl-control is compiled; no zip
-    # code is linked into any binary and no untrusted archive is ever opened.
+    # RUSTSEC-2026-0459 - SQLite, through libsqlite3-sys. Like `rsa` above it is
+    # in Cargo.lock only because sqlx lists it: just the postgres driver is
+    # built.
     #
     # Verify with:
-    #   cargo tree --invert --package zip -e normal   # nothing outside [build-dependencies]
+    #   cargo tree --target all -e all --invert --package libsqlite3-sys
+    #   # "nothing to print"
     #
-    # The fix (zip >= 9) arrives with utoipa-swagger-ui 10, which needs the
-    # utoipa 6 migration. Revisit then. Last checked: 2026-10-24.
-    "RUSTSEC-2026-0367",
-    "RUSTSEC-2026-0368",
-    "RUSTSEC-2026-0369",
+    # Goes away with sqlx 0.9. Last checked: 2026-12-26.
+    "RUSTSEC-2026-0459",
+
+    # RUSTSEC-2026-0543 - chrono is unmaintained; no vulnerability is reported
+    # and no fixed version exists. It is in our own types and in sqlx's, so
+    # leaving it is a project of its own. Remove this as soon as a
+    # vulnerability is reported. Last checked: 2026-12-26.
+    "RUSTSEC-2026-0543",
+
+    # RUSTSEC-2026-0542 - humantime is unmaintained; no vulnerability is
+    # reported. Only the BDD tests use it, through cucumber.
+    # Last checked: 2026-12-26.
+    "RUSTSEC-2026-0542",
 
     # RUSTSEC-2024-0449 - unsafe-libyaml is unmaintained; no vulnerability is
     # reported. It comes in through serde_yaml, which parses operator-owned

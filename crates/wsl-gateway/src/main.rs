@@ -47,20 +47,9 @@ async fn main() -> anyhow::Result<()> {
         // Defence in depth: config validation already rejects this.
         anyhow::bail!("adopt_existing requires wireguard.public_key");
     } else {
-        let kp = wsl_crypto::generate_wireguard_keypair();
-        tracing::info!(public_key = %kp.public_key_b64, "generated gateway wireguard keypair");
-        // Persist private key for wg-quick if interface management enabled
-        if cfg.wireguard.manage_interface {
-            std::fs::create_dir_all(&cfg.wireguard.state_dir)?;
-            let path = std::path::Path::new(&cfg.wireguard.state_dir).join("private.key");
-            std::fs::write(&path, kp.private_key_b64.as_bytes())?;
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
-            }
-        }
-        (Some(kp.private_key_b64.clone()), kp.public_key_b64)
+        let (private, public) = own_keypair(&cfg.wireguard.state_dir)?;
+        tracing::info!(public_key = %public, "gateway wireguard key ready");
+        (Some(private), public)
     };
 
     // Resume with the stored credential when there is one. Enrolling on every
@@ -68,11 +57,23 @@ async fn main() -> anyhow::Result<()> {
     // where the shared enrollment secret has been retired, would not work at
     // all.
     let mut enrolled = match enrollment::load(&cfg.wireguard.state_dir) {
+        // Clients are told the key the control plane has. If it is not this
+        // one, no tunnel through here can work until it is corrected.
+        Some(e) if e.public_key.as_ref() != Some(&keypair.1) => {
+            tracing::info!("telling the control plane about this gateway's key");
+            match enroll(&http, &cfg, &keypair.1, Some(&e.auth_token)).await {
+                Ok(renewed) => renewed,
+                Err(error) => {
+                    tracing::warn!(%error, "could not confirm this gateway's key; clients may not connect");
+                    e
+                }
+            }
+        }
         Some(e) => {
             tracing::info!(gateway_id = %e.gateway_id, "resuming with stored credential");
             e
         }
-        None => enroll(&http, &cfg, &keypair.1).await?,
+        None => enroll(&http, &cfg, &keypair.1, None).await?,
     };
 
     let mut last_version = -1i64;
@@ -102,7 +103,7 @@ async fn main() -> anyhow::Result<()> {
             if r.status() == reqwest::StatusCode::UNAUTHORIZED {
                 tracing::warn!("credential rejected; re-enrolling");
                 enrollment::clear(&cfg.wireguard.state_dir);
-                match enroll(&http, &cfg, &keypair.1).await {
+                match enroll(&http, &cfg, &keypair.1, None).await {
                     Ok(e) => enrolled = e,
                     Err(e) => tracing::error!(error = %e, "re-enrollment failed; retrying"),
                 }
@@ -129,13 +130,7 @@ async fn main() -> anyhow::Result<()> {
                     if chrono::Utc::now() > config.expires_at {
                         tracing::warn!("refusing expired configuration");
                     } else {
-                        match apply::apply_config(
-                            &cfg,
-                            &config,
-                            keypair.0.as_ref().map(|s| s.as_str()),
-                        )
-                        .await
-                        {
+                        match apply::apply_config(&cfg, &config, keypair.0.as_deref()).await {
                             Ok(applied) => {
                                 peer_count = applied as i32;
                                 last_version = config.version;
@@ -162,6 +157,7 @@ async fn enroll(
     http: &reqwest::Client,
     cfg: &config::GatewayConfigFile,
     public_key: &str,
+    current_token: Option<&str>,
 ) -> anyhow::Result<enrollment::Enrollment> {
     let register = RegisterGatewayRequest {
         name: cfg.gateway.name.clone(),
@@ -171,14 +167,16 @@ async fn enroll(
         token: cfg.control.registration_token.clone(),
     };
 
-    let response = http
+    let mut request = http
         .post(format!(
             "{}/api/v1/gateways/register",
             cfg.control.url.trim_end_matches('/')
         ))
-        .json(&register)
-        .send()
-        .await?;
+        .json(&register);
+    if let Some(token) = current_token {
+        request = request.bearer_auth(token);
+    }
+    let response = request.send().await?;
 
     if response.status() == reqwest::StatusCode::FORBIDDEN {
         anyhow::bail!(
@@ -194,8 +192,47 @@ async fn enroll(
     let enrolled = enrollment::Enrollment {
         gateway_id: registered.gateway.id,
         auth_token: registered.auth_token,
+        public_key: Some(public_key.to_string()),
     };
     enrollment::store(&cfg.wireguard.state_dir, &enrolled)?;
     tracing::info!(gateway_id = %enrolled.gateway_id, "enrolled with control plane");
     Ok(enrolled)
+}
+
+/// This gateway's WireGuard key: the one on disk, or a new one kept there. A
+/// restart must come back with the same key, because clients already have it.
+fn own_keypair(state_dir: &str) -> anyhow::Result<(String, String)> {
+    let path = std::path::Path::new(state_dir).join("private.key");
+    match std::fs::read_to_string(&path) {
+        Ok(private) => {
+            let private = private.trim().to_string();
+            let public = wsl_crypto::public_key_from_private(&private)
+                .with_context(|| format!("{} does not hold a WireGuard key", path.display()))?;
+            Ok((private, public))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let pair = wsl_crypto::generate_wireguard_keypair();
+            std::fs::create_dir_all(state_dir)?;
+            enrollment::write_private(&path, pair.private_key_b64.as_bytes())?;
+            Ok((pair.private_key_b64.to_string(), pair.public_key_b64))
+        }
+        Err(e) => Err(e).with_context(|| format!("read {}", path.display())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_restart_keeps_the_same_key() {
+        let dir = std::env::temp_dir().join(format!("wsl-key-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let dir = dir.to_string_lossy().into_owned();
+        let first = own_keypair(&dir).unwrap();
+        assert_eq!(own_keypair(&dir).unwrap(), first);
+        std::fs::write(std::path::Path::new(&dir).join("private.key"), "junk").unwrap();
+        assert!(own_keypair(&dir).is_err(), "never silently replaced");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

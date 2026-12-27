@@ -89,15 +89,15 @@ async fn token(State(g): State<Shared>) -> Json<serde_json::Value> {
 /// Start the stand-in on a loopback port. Its issuer is its own address, so
 /// the control plane's key fetch reaches it the way it would reach Google.
 async fn start_google() -> Shared {
-    use p256::elliptic_curve::sec1::ToEncodedPoint;
+    use p256::elliptic_curve::sec1::ToSec1Point;
     use p256::pkcs8::EncodePrivateKey;
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let issuer = format!("http://{}", listener.local_addr().unwrap());
 
-    let secret = p256::SecretKey::random(&mut rand::rngs::OsRng);
+    let secret = p256::SecretKey::from_slice(&rand::random::<[u8; 32]>()).expect("valid key");
     let der = secret.to_pkcs8_der().unwrap();
-    let point = secret.public_key().to_encoded_point(false);
+    let point = secret.public_key().to_sec1_point(false);
     let google = Arc::new(Google {
         issuer,
         signing: jsonwebtoken::EncodingKey::from_ec_der(der.as_bytes()),
