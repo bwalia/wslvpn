@@ -94,13 +94,26 @@ impl GitOpsService {
                     })
                     .unwrap_or_default();
 
-                let existing = crate::services::networks::NetworkService::new(self.state.clone())
-                    .get_by_name(name)
-                    .await?;
-                let network_id = if let Some(n) = existing {
+                let networks = crate::services::networks::NetworkService::new(self.state.clone());
+                let network_id = if let Some(n) = networks.get_by_name(name).await? {
+                    // People hold addresses from the range, so it is not
+                    // changed under them; but nobody should think it was.
+                    if n.cidr.parse::<ipnetwork::IpNetwork>().ok() != cidr.parse().ok() {
+                        tracing::warn!(
+                            network = name, current = %n.cidr, file = cidr,
+                            "the address range of an existing network cannot be changed; keeping the current one"
+                        );
+                    }
+                    // A file that says nothing about DNS leaves it alone.
+                    if v.get("dns").is_some()
+                        && (n.dns_servers != dns_servers || n.dns_domains != dns_domains)
+                    {
+                        networks.set_dns(n.id, &dns_servers, &dns_domains).await?;
+                        tracing::info!(network = name, servers = ?dns_servers, domains = ?dns_domains, "network DNS updated");
+                    }
                     n.id
                 } else {
-                    crate::services::networks::NetworkService::new(self.state.clone())
+                    networks
                         .create(wsl_types::CreateNetworkRequest {
                             name: name.to_string(),
                             cidr: cidr.to_string(),
