@@ -4239,7 +4239,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wsl-agent"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4265,7 +4265,7 @@ dependencies = [
 
 [[package]]
 name = "wsl-cli"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -4278,7 +4278,7 @@ dependencies = [
 
 [[package]]
 name = "wsl-control"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4320,7 +4320,7 @@ dependencies = [
 
 [[package]]
 name = "wsl-crypto"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4337,7 +4337,7 @@ dependencies = [
 
 [[package]]
 name = "wsl-dns"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "cucumber",
@@ -4347,7 +4347,7 @@ dependencies = [
 
 [[package]]
 name = "wsl-gateway"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4367,7 +4367,7 @@ dependencies = [
 
 [[package]]
 name = "wsl-policy"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "serde",
@@ -4380,7 +4380,7 @@ dependencies = [
 
 [[package]]
 name = "wsl-types"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "serde",

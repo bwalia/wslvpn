@@ -94,7 +94,7 @@ wsl status
 ```text
 Posture:    Failing: disk_encryption, firewall
   os_version         ok    macOS 26.5.1 (25F80)
-  agent_version      ok    0.1.0
+  agent_version      ok    0.1.2
   disk_encryption    FAIL  FileVault is Off.
   device_management  ok    MDM: Yes (User Approved); DEP: Yes
   firewall           FAIL  Firewall is disabled. (State = 0)
