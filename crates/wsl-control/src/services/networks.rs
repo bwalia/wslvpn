@@ -126,6 +126,20 @@ impl NetworkService {
         })
     }
 
+    /// People already connected get the new DNS when they next connect or their
+    /// session is renewed.
+    pub async fn set_dns(&self, id: Uuid, servers: &[String], domains: &[String]) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE networks SET dns_servers = $2, dns_domains = $3, updated_at = NOW() WHERE id = $1",
+        )
+        .bind(id)
+        .bind(servers)
+        .bind(domains)
+        .execute(&self.state.db)
+        .await?;
+        Ok(())
+    }
+
     pub async fn routes_for(&self, network_id: Uuid) -> AppResult<Vec<String>> {
         let rows: Vec<(ipnetwork::IpNetwork,)> =
             sqlx::query_as("SELECT destination FROM routes WHERE network_id = $1")

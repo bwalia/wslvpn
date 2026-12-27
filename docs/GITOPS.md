@@ -22,6 +22,16 @@ curl -X POST http://localhost:8080/api/v1/gitops/apply \
   -d '{"path":"./gitops/examples","git_commit":"abc123"}'
 ```
 
+### Changing a network that exists
+
+- **DNS** servers and domains follow the file. People already connected get them when
+  they next connect or their session renews. A file with no `dns` section leaves
+  them as they are.
+- **Routes and services** in the file are added, and services updated. Deleting one
+  from the file does not delete it from the control plane.
+- **The address range** (`cidr`) is not changed, because people hold addresses from it.
+  The control plane logs a warning when the file differs.
+
 Or apply a single policy:
 
 ```bash
